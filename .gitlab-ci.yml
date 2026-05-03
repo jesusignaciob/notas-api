@@ -1,0 +1,20 @@
+stages:
+  - test
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+
+test:
+  stage: test
+  image: node:22
+  before_script:
+    - npm ci
+  script:
+    - npm run lint
+    - npm run test:unit
+    - npm run test:features
+  variables:
+    NODE_ENV: test
+    JWT_SECRET: ci-secret-key-for-tests
