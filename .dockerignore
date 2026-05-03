@@ -1,0 +1,10 @@
+node_modules/
+.git/
+tests/
+features/
+data/
+*.md
+cucumber.js
+vitest.config.ts
+.gitignore
+.dockerignore
