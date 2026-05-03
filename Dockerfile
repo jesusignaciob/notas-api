@@ -12,5 +12,6 @@ RUN mkdir -p /data
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/src/public ./src/public
 EXPOSE 3000
 CMD ["node", "dist/index.js"]

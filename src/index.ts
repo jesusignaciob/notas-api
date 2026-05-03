@@ -11,6 +11,9 @@ app.use(express.json());
 // Inicializar DB al arrancar
 getDb();
 
+// Archivos estáticos (UI)
+app.use(express.static("src/public"));
+
 // Routes
 app.use("/api/v1", routes);
 

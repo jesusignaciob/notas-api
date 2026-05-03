@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notas API</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --primary: #0ea5e9;
+    --primary-dim: #0369a1;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --border: #1e293b;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 600px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 1.5rem;
+    text-align: center;
+    margin-bottom: 4px;
+    color: var(--primary);
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+  }
+  .hidden { display: none !important; }
+  input, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  input:focus, textarea:focus { border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    background: var(--primary);
+    color: #fff;
+    width: 100%;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    width: auto;
+  }
+  .btn-outline:hover { border-color: var(--primary); }
+  .btn-danger { background: var(--danger); }
+  .btn-sm { padding: 6px 12px; font-size: 0.8rem; width: auto; }
+  .flex { display: flex; gap: 8px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .error { color: var(--danger); font-size: 0.85rem; margin-bottom: 8px; }
+  .success { color: var(--success); font-size: 0.85rem; margin-bottom: 8px; }
+
+  .nota {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .nota h3 { font-size: 1rem; margin-bottom: 4px; }
+  .nota p { color: var(--text-dim); font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; }
+  .nota .meta { color: var(--text-dim); font-size: 0.75rem; margin-top: 8px; }
+  .nota .acciones { margin-top: 8px; display: flex; gap: 6px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    transition: 0.2s;
+  }
+  .tab.active { background: var(--primary); color: #fff; }
+
+  #loading { text-align: center; color: var(--text-dim); padding: 20px; }
+  #no-notes { text-align: center; color: var(--text-dim); padding: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📝 Notas</h1>
+  <p class="subtitle">API REST — localhost:3000</p>
+
+  <!-- Auth -->
+  <div id="auth-section" class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('login')">Iniciar sesión</div>
+      <div class="tab" onclick="showTab('register')">Registrarse</div>
+    </div>
+    <div id="login-form">
+      <input type="email" id="login-email" placeholder="Email" autocomplete="email">
+      <input type="password" id="login-pass" placeholder="Contraseña" autocomplete="current-password">
+      <div id="login-error" class="error hidden"></div>
+      <button class="btn" onclick="login()">Entrar</button>
+    </div>
+    <div id="register-form" class="hidden">
+      <input type="text" id="reg-name" placeholder="Nombre">
+      <input type="email" id="reg-email" placeholder="Email" autocomplete="email">
+      <input type="password" id="reg-pass" placeholder="Contraseña" autocomplete="new-password">
+      <div id="reg-error" class="error hidden"></div>
+      <button class="btn" onclick="register()">Crear cuenta</button>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app-section" class="hidden">
+    <div class="flex-between" style="margin-bottom:12px">
+      <span id="user-email" style="color:var(--text-dim);font-size:0.85rem"></span>
+      <button class="btn-outline btn-sm" onclick="logout()">Cerrar sesión</button>
+    </div>
+
+    <div class="card">
+      <input type="text" id="nota-titulo" placeholder="Título de la nota">
+      <textarea id="nota-contenido" placeholder="Contenido (opcional)"></textarea>
+      <div id="nota-error" class="error hidden"></div>
+      <button class="btn" onclick="crearNota()">+ Crear nota</button>
+    </div>
+
+    <div id="loading">Cargando notas...</div>
+    <div id="no-notes" class="hidden">No tienes notas todavía. ¡Crea una!</div>
+    <div id="notas-list"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1';
+let token = localStorage.getItem('token');
+
+function showTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+  document.getElementById('login-error').classList.add('hidden');
+  document.getElementById('reg-error').classList.add('hidden');
+}
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, { ...opts, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error');
+  return data;
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 4000);
+}
+
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-pass').value;
+  if (!email || !password) return showError('login-error', 'Completa todos los campos');
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    token = data.token;
+    localStorage.setItem('token', token);
+    mostrarApp(data.usuario?.email || email);
+  } catch (e) { showError('login-error', e.message); }
+}
+
+async function register() {
+  const nombre = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-pass').value;
+  if (!nombre || !email || !password) return showError('reg-error', 'Completa todos los campos');
+  try {
+    const data = await api('/auth/registro', { method: 'POST', body: JSON.stringify({ email, password, nombre }) });
+    token = data.token;
+    localStorage.setItem('token', token);
+    mostrarApp(data.email);
+  } catch (e) { showError('reg-error', e.message); }
+}
+
+function logout() {
+  token = null;
+  localStorage.removeItem('token');
+  document.getElementById('auth-section').classList.remove('hidden');
+  document.getElementById('app-section').classList.add('hidden');
+}
+
+function mostrarApp(email) {
+  document.getElementById('auth-section').classList.add('hidden');
+  document.getElementById('app-section').classList.remove('hidden');
+  document.getElementById('user-email').textContent = email || 'Usuario';
+  cargarNotas();
+}
+
+async function cargarNotas() {
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('no-notes').classList.add('hidden');
+  document.getElementById('notas-list').innerHTML = '';
+  try {
+    const data = await api('/notas');
+    document.getElementById('loading').classList.add('hidden');
+    if (!data.notas || data.notas.length === 0) {
+      document.getElementById('no-notes').classList.remove('hidden');
+      return;
+    }
+    const list = document.getElementById('notas-list');
+    data.notas.forEach(n => {
+      const div = document.createElement('div');
+      div.className = 'nota';
+      div.innerHTML = `
+        <div class="flex-between">
+          <h3>${esc(n.titulo)}</h3>
+          <span style="color:var(--text-dim);font-size:0.75rem">${new Date(n.created_at).toLocaleDateString()}</span>
+        </div>
+        ${n.contenido ? `<p>${esc(n.contenido)}</p>` : ''}
+        <div class="acciones">
+          <button class="btn-outline btn-sm" onclick="editarNota('${n.id}')">✏️ Editar</button>
+          <button class="btn-outline btn-sm" style="border-color:var(--danger);color:var(--danger)" onclick="eliminarNota('${n.id}')">🗑️ Eliminar</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  } catch (e) {
+    document.getElementById('loading').classList.add('hidden');
+    showError('nota-error', 'Error al cargar notas');
+  }
+}
+
+async function crearNota() {
+  const titulo = document.getElementById('nota-titulo').value.trim();
+  const contenido = document.getElementById('nota-contenido').value.trim();
+  if (!titulo) return showError('nota-error', 'El título es obligatorio');
+  try {
+    await api('/notas', { method: 'POST', body: JSON.stringify({ titulo, contenido }) });
+    document.getElementById('nota-titulo').value = '';
+    document.getElementById('nota-contenido').value = '';
+    cargarNotas();
+  } catch (e) { showError('nota-error', e.message); }
+}
+
+async function eliminarNota(id) {
+  if (!confirm('¿Eliminar esta nota?')) return;
+  try {
+    await api(`/notas/${id}`, { method: 'DELETE' });
+    cargarNotas();
+  } catch (e) { showError('nota-error', e.message); }
+}
+
+async function editarNota(id) {
+  const titulo = prompt('Nuevo título:');
+  if (!titulo) return;
+  const contenido = prompt('Nuevo contenido:');
+  try {
+    await api(`/notas/${id}`, { method: 'PUT', body: JSON.stringify({ titulo, contenido: contenido || '' }) });
+    cargarNotas();
+  } catch (e) { showError('nota-error', e.message); }
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// Auto-login si hay token guardado
+if (token) {
+  document.getElementById('login-email').value = 'demo@local.com';
+  document.getElementById('login-pass').value = '***';
+}
+</script>
+</body>
+</html>
