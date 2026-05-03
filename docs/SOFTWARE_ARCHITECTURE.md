@@ -1,4 +1,4 @@
-# DESIGN — Notas API
+# SOFTWARE ARCHITECTURE — Notas API
 
 > **Última actualización:** 2026-05-03
 > **Versión:** 0.1.0
