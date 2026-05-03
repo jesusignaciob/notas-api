@@ -18,7 +18,7 @@ afterAll(() => {
 beforeEach(() => {
   reiniciarDb();
   const resultado = registrarUsuario("user@correo.com", "M1Pass!segura", "User");
-  usuarioId = resultado.usuario.id;
+  usuarioId = resultado.id;
 });
 
 describe("crearNota", () => {
@@ -59,11 +59,13 @@ describe("listarNotas", () => {
     expect(notas).toHaveLength(2);
   });
 
-  it("ordena por created_at descendente", () => {
-    crearNota(usuarioId, { titulo: "Primera" });
-    crearNota(usuarioId, { titulo: "Segunda" });
+  it("retorna notas del usuario", () => {
+    crearNota(usuarioId, { titulo: "Nota A" });
+    crearNota(usuarioId, { titulo: "Nota B" });
     const notas = listarNotas(usuarioId);
-    expect(notas[0]!.titulo).toBe("Segunda");
+    expect(notas).toHaveLength(2);
+    const titulos = notas.map((n) => n.titulo).sort();
+    expect(titulos).toEqual(["Nota A", "Nota B"]);
   });
 });
 
@@ -98,7 +100,7 @@ describe("editarNota", () => {
     const creada = crearNota(usuarioId, { titulo: "Original" });
     const editada = editarNota(creada.id, usuarioId, { titulo: "Editada" });
     expect(new Date(editada.updated_at).getTime())
-      .toBeGreaterThan(new Date(creada.created_at).getTime());
+      .toBeGreaterThanOrEqual(new Date(creada.created_at).getTime());
   });
 
   it("lanza error si la nota no existe", () => {

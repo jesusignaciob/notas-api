@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { getDb, reiniciarDb, cerrarDb } from "../../src/core/db";
 import { registrarUsuario, loginUsuario, verificarToken } from "../../src/core/auth";
 import { ConflictError, UnauthorizedError, ValidationError } from "../../src/shared/errors";
@@ -18,8 +18,8 @@ describe("registrarUsuario", () => {
 
   it("registra un usuario exitosamente", () => {
     const resultado = registrarUsuario("test@correo.com", "M1Pass!segura", "Test");
-    expect(resultado.usuario?.email).toBe("test@correo.com");
-    expect(resultado.usuario?.nombre).toBe("Test");
+    expect(resultado.email).toBe("test@correo.com");
+    expect(resultado.nombre).toBe("Test");
     expect(resultado.token).toBeTruthy();
     expect(resultado.refreshToken).toBeTruthy();
   });

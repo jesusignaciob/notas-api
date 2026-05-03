@@ -61,6 +61,9 @@ AfterAll(() => {
 Given("el sistema de autenticación está listo", function () {
   reiniciarDb();
   this.registeredUsers.clear();
+  this.notasCreadas = [];
+  this.otrosNotas = new Map();
+  this.lastNotaId = undefined;
   this.token = undefined;
   this.refreshToken = undefined;
 });
@@ -73,6 +76,8 @@ Given("existe un usuario registrado con email {string} y password {string}", asy
 
     if (res.status === 201) {
       this.registeredUsers.set(email, { email, password });
+      this.token = res.body.token;
+      this.refreshToken = res.body.refreshToken;
     }
     // Si ya existe (error 409), igual lo registramos en el map
     this.registeredUsers.set(email, { email, password });
@@ -94,8 +99,18 @@ Given("el usuario tiene un token de acceso válido", async function () {
   this.usuarioEmail = user.email;
 });
 
-Given("el usuario tiene un refresh token válido", function () {
-  // Si llegó aquí, ya debería tener refresh token del paso anterior
+Given("el usuario tiene un refresh token válido", async function () {
+  // Si no tenemos refresh token, hacer login para obtenerlo
+  if (!this.refreshToken) {
+    const user = this.registeredUsers.get("user@correo.com");
+    if (user) {
+      const res = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: user.email, password: user.password });
+      this.token = res.body.token;
+      this.refreshToken = res.body.refreshToken;
+    }
+  }
   assert.ok(this.refreshToken, "Debería tener un refresh token");
 });
 
@@ -108,10 +123,6 @@ Given("el usuario tiene un token de acceso expirado", function () {
     { expiresIn: "0s" },
   );
   // Esperar un tick para asegurar expiración
-});
-
-Given("el sistema de notas está listo", function () {
-  this.notasCreadas = [];
 });
 
 // ============================================================================
@@ -153,7 +164,7 @@ When("solicita acceder a un recurso protegido sin token", async function () {
     .get("/api/v1/notas");
 });
 
-When("solicita acceder a un recurso protegido con ese token", async function () {
+When("solicita acceder a un recurso protegido con token expirado", async function () {
   this.lastResponse = await request(app)
     .get("/api/v1/notas")
     .set("Authorization", `Bearer ${this.token}`);
@@ -165,12 +176,12 @@ When("solicita acceder a un recurso protegido con ese token", async function () 
 
 Then("la cuenta es creada exitosamente", function () {
   assert.strictEqual(this.lastResponse?.status, 201);
-  assert.ok(this.lastResponse?.body.usuario, "Debería devolver el usuario");
+  assert.ok(this.lastResponse?.body.email, "Debería devolver el email del usuario");
   assert.ok(this.lastResponse?.body.token, "Debería devolver un token");
 });
 
 Then("el usuario puede iniciar sesión con esas credenciales", async function () {
-  const email = this.lastResponse?.body.usuario?.email;
+  const email = this.lastResponse?.body?.email;
   assert.ok(email, "Debería tener email del usuario creado");
 
   const res = await request(app)

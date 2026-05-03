@@ -54,6 +54,28 @@ async function crearNotaComoUsuario(this: any, titulo: string, contenido: string
 // Given
 // ============================================================================
 
+Given("el sistema de notas está listo", function () {
+  reiniciarDb();
+  this.notasCreadas = [];
+  this.otrosNotas = new Map();
+  this.lastNotaId = undefined;
+
+  // Re-registrar usuario y emitir token
+  const { registrarUsuario } = require("../../../src/core/auth");
+  const resultado = registrarUsuario("user@correo.com", "M1Pass!segura", "Test User");
+  this.token = resultado.token;
+  this.refreshToken = resultado.refreshToken;
+  this.registeredUsers.set("user@correo.com", { email: "user@correo.com", password: "M1Pass!segura" });
+});
+
+Given("crea una nota con un título de 201 caracteres", async function () {
+  const tituloLargo = "A".repeat(201);
+  this.lastResponse = await request(app)
+    .post("/api/v1/notas")
+    .set("Authorization", `Bearer ${this.token}`)
+    .send({ titulo: tituloLargo, contenido: "test" });
+});
+
 Given("existen {int} notas creadas por el usuario", async function (cantidad: number) {
   this.notasCreadas = [];
   for (let i = 0; i < cantidad; i++) {
@@ -65,7 +87,14 @@ Given("existen {int} notas creadas por el usuario", async function (cantidad: nu
   assert.strictEqual(this.notasCreadas.length, cantidad);
 });
 
-Given("el usuario no tiene notas creadas", function () {
+Given("el usuario no tiene notas creadas", async function () {
+  // Eliminar notas del usuario en la DB
+  const { getDb } = require("../../../src/core/db");
+  const db = getDb();
+  const usuario = db.prepare("SELECT id FROM usuarios WHERE email = ?").get("user@correo.com") as { id: string } | undefined;
+  if (usuario) {
+    db.prepare("DELETE FROM notas WHERE usuario_id = ?").run(usuario.id);
+  }
   this.notasCreadas = [];
 });
 
@@ -113,10 +142,7 @@ Given("existe una nota con título {string} creada por otro usuario", async func
     .set("Authorization", `Bearer ${loginRes.body.token}`)
     .send({ titulo, contenido: "Ajena" });
 
-  if (!this.otrosNotas) this.otrosNotas = new Map();
-  const notas = this.otrosNotas.get(otroEmail) || [];
-  notas.push(res.body);
-  this.otrosNotas.set(otroEmail, notas);
+  this.lastNotaId = res.body.id;
 });
 
 // ============================================================================
@@ -143,14 +169,13 @@ When("solicita la lista de notas como {string}", async function (email: string) 
     .set("Authorization", `Bearer ${this.token}`);
 });
 
-When("solicita esa nota por su ID", function () {
-  const nota = this.notasCreadas[this.notasCreadas.length - 1];
-  if (!nota) throw new Error("No hay notas creadas");
+When("solicita esa nota por su ID", async function () {
+  const notaId = this.lastNotaId || this.notasCreadas[this.notasCreadas.length - 1]?.id;
+  if (!notaId) throw new Error("No hay notas creadas");
 
-  return request(app)
-    .get(`/api/v1/notas/${nota.id}`)
-    .set("Authorization", `Bearer ${this.token}`)
-    .then((res: request.Response) => { this.lastResponse = res; });
+  this.lastResponse = await request(app)
+    .get(`/api/v1/notas/${notaId}`)
+    .set("Authorization", `Bearer ${this.token}`);
 });
 
 When("solicita una nota con ID {string}", async function (id: string) {
@@ -160,31 +185,31 @@ When("solicita una nota con ID {string}", async function (id: string) {
 });
 
 When("edita esa nota cambiando el título a {string} y contenido a {string}", async function (titulo: string, contenido: string) {
-  const nota = this.notasCreadas[this.notasCreadas.length - 1];
-  if (!nota) throw new Error("No hay notas creadas");
+  const notaId = this.lastNotaId || this.notasCreadas[this.notasCreadas.length - 1]?.id;
+  if (!notaId) throw new Error("No hay notas creadas");
 
   this.lastResponse = await request(app)
-    .put(`/api/v1/notas/${nota.id}`)
+    .put(`/api/v1/notas/${notaId}`)
     .set("Authorization", `Bearer ${this.token}`)
     .send({ titulo, contenido });
 });
 
 When("edita esa nota cambiando el título a {string}", async function (titulo: string) {
-  const nota = this.notasCreadas[this.notasCreadas.length - 1];
-  if (!nota) throw new Error("No hay notas creadas");
+  const notaId = this.lastNotaId || this.notasCreadas[this.notasCreadas.length - 1]?.id;
+  if (!notaId) throw new Error("No hay notas creadas");
 
   this.lastResponse = await request(app)
-    .put(`/api/v1/notas/${nota.id}`)
+    .put(`/api/v1/notas/${notaId}`)
     .set("Authorization", `Bearer ${this.token}`)
     .send({ titulo });
 });
 
 When("elimina esa nota", async function () {
-  const nota = this.notasCreadas[this.notasCreadas.length - 1];
-  if (!nota) throw new Error("No hay notas creadas");
+  const notaId = this.lastNotaId || this.notasCreadas[this.notasCreadas.length - 1]?.id;
+  if (!notaId) throw new Error("No hay notas creadas");
 
   this.lastResponse = await request(app)
-    .delete(`/api/v1/notas/${nota.id}`)
+    .delete(`/api/v1/notas/${notaId}`)
     .set("Authorization", `Bearer ${this.token}`);
 });
 

@@ -37,7 +37,7 @@ export function crearNota(usuarioId: string, input: NotaInput): Nota {
 export function listarNotas(usuarioId: string): Nota[] {
   const db = getDb();
   return db.prepare(
-    "SELECT * FROM notas WHERE usuario_id = ? ORDER BY created_at DESC",
+    "SELECT * FROM notas WHERE usuario_id = ? ORDER BY created_at DESC, id DESC",
   ).all(usuarioId) as Nota[];
 }
 
